@@ -51,7 +51,7 @@ output/
 ## 🚀 How to run
 
 ```bash
-pip install pandas numpy matplotlib seaborn scipy statsmodels scikit-learn plotly openpyxl
+pip install -r requirements.txt  # or install individually
 
 # 1) EDA notebook: launch from notebooks/ so data paths resolve
 cd notebooks && jupyter notebook EDA_Masterclass_Ecommerce.ipynb
@@ -60,11 +60,21 @@ cd notebooks && jupyter notebook EDA_Masterclass_Ecommerce.ipynb
 python scripts/01_prepare.py      # build warehouse
 python scripts/02_sql_analysis.py # run SQL analysis
 python scripts/03_rfm.py          # customer segmentation
+python scripts/05_cohort.py       # cohort retention matrix
 python scripts/04_dashboard.py    # generate dashboard.html
 ```
 
 > Requires: Python 3.9+, only needed python libs. Dashboard file and SQL results
 > are already generated in this repo — start by opening `output/dashboard/dashboard.html`.
+
+## 🌐 Live demo
+
+The dashboard is hosted on GitHub Pages - open it in any browser (no install needed):
+
+**[https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/](https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/)**
+
+The `gh-pages` branch serves `index.html` at the repo root; regenerate with
+`python scripts/04_dashboard.py` and re-push `gh-pages` to refresh it.
 
 ---
 

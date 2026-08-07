@@ -171,6 +171,21 @@ fig_mkt.add_scatter(x=marketing.Week, y=marketing.Revenue, name="Revenue",
 fig_mkt.update_xaxes(type="category")
 style(fig_mkt, "Weekly Marketing Spend vs Revenue", height=460)
 
+# ------------------------------------------------------------- tab 6: retention
+retention = pd.read_csv(OUT.parent / "sql_results" / "cohort_retention.csv", index_col=0)
+cohort_sizes = pd.read_csv(OUT.parent / "sql_results" / "cohort_sizes.csv")
+
+z = retention.values.astype(float)
+fig_ret = go.Figure(go.Heatmap(
+    z=z, x=[f"M+{i}" for i in retention.columns], y=[f"{c}  ({n} cust)" for c, n in
+        zip(retention.index, cohort_sizes.set_index("Cohort_Month").loc[retention.index, "Customers"])],
+    colorscale=[[0, "#ffffff"], [0.5, "#b8dfdc"], [1, TEAL]],
+    zmin=0, zmax=30, text=[[f"{v:.1f}%" if not pd.isna(v) else "" for v in row] for row in z],
+    texttemplate="%{text}", hovertemplate="%{y}<br>%{x}: %{z:.1f}%<extra></extra>",
+))
+style(fig_ret, "Customer Retention by Cohort Month (% of cohort buying again)", height=560)
+fig_ret.update_layout(yaxis=dict(autorange="reversed"))
+
 # ------------------------------------------------------------- assemble HTML
 def fig_html(fig, include_js=False):
     return fig.to_html(full_html=False, include_plotlyjs=include_js, config={"displayModeBar": False})
@@ -220,6 +235,7 @@ body = f"""<!DOCTYPE html>
   <div class="tab" data-tab="p3">3&nbsp;Geography</div>
   <div class="tab" data-tab="p4">4&nbsp;RFM Segments</div>
   <div class="tab" data-tab="p5">5&nbsp;Marketing</div>
+  <div class="tab" data-tab="p6">6&nbsp;Retention</div>
 </div>
 <main>
   <div class="kpis">
@@ -258,6 +274,10 @@ body = f"""<!DOCTYPE html>
 
   <div class="page p5">
     <div class="panel">{fig_html(fig_mkt)}</div>
+  </div>
+
+  <div class="page p6">
+    <div class="panel">{fig_html(fig_ret)}</div>
   </div>
 </main>
 <footer>End-to-end analytics project - cleaning, SQL, RFM, dashboard. Data: e-commerce case study dataset.</footer>
