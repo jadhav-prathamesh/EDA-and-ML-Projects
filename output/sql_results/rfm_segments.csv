@@ -1,0 +1,8 @@
+Segment,Customers,Avg_Recency_Days,Avg_Frequency,Avg_Spend,Total_Revenue,Share_of_Customers_pct,Share_of_Revenue_pct
+Loyal Customers,307,67.99,26.95,5311.72,1630699.35,20.9,31.2
+Champions,137,26.38,54.69,11586.69,1587376.94,9.3,30.4
+Cant Lose Them,247,228.11,26.84,5125.8,1266072.38,16.8,24.2
+At-Risk / Low-Value,456,229.74,5.21,771.87,351970.47,31.1,6.7
+New Customers,258,65.22,5.15,831.31,214477.07,17.6,4.1
+Potential Loyalists,32,56.53,8.56,2867.82,91770.32,2.2,1.8
+Hibernating High-Value,31,244.87,8.23,2743.97,85063.16,2.1,1.6
