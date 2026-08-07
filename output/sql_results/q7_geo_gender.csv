@@ -1,11 +1,11 @@
 Location,Gender,Orders,Revenue,Avg_Tenure
-Chicago,Female,5746,1125317.94,27.0
-California,Female,4931,1010128.8,25.3
-Chicago,Male,3423,693693.87,25.0
-New York,Female,3575,677246.1,24.3
-California,Male,3040,605268.59,29.3
-New York,Male,1961,379313.23,25.7
-New Jersey,Female,1529,293112.19,26.0
-New Jersey,Male,750,159315.9,26.0
-Washington DC,Female,668,147715.68,24.3
-Washington DC,Male,747,136317.39,29.1
+Chicago,Female,5746,1057327.12,27.0
+California,Female,4931,945219.27,25.3
+Chicago,Male,3423,645722.04,25.0
+New York,Female,3575,623016.57,24.3
+California,Male,3040,565312.45,29.3
+New York,Male,1961,359590.28,25.7
+New Jersey,Female,1529,276788.33,26.0
+New Jersey,Male,750,151409.89,26.0
+Washington DC,Female,668,139508.62,24.3
+Washington DC,Male,747,127422.18,29.1

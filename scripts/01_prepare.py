@@ -33,17 +33,20 @@ def main():
     sales = sales.merge(line, on="Transaction_ID", suffixes=("", "_txn"), how="left")
     sales["Shipping_Cost"] = sales["Delivery_Charges_txn"]
 
-    sales["Line_Revenue"] = sales["Quantity"] * sales["Avg_Price"]
-    sales["Order_Revenue"] = sales.groupby("Transaction_ID")["Line_Revenue"].transform("sum") + sales["Shipping_Cost"]
-    sales["Revenue"] = sales["Line_Revenue"] + sales["Shipping_Cost"]
+    # Revenue per line = product value + fair share of the single per-order shipping charge.
+    # This keeps SUM(Revenue) == true order revenue (shipping counted once per transaction).
+    # NOTE: per-line Revenue is NOT rounded, so the sum per order equals Order_Revenue exactly.
+    lines_per_order = sales.groupby("Transaction_ID")["Product_SKU"].transform("count")
+    sales["Line_Revenue"] = (sales["Quantity"] * sales["Avg_Price"]).round(2)
+    sales["Revenue"] = sales["Line_Revenue"] + sales["Shipping_Cost"] / lines_per_order
+
+    sales["Order_Line_Count"] = sales.groupby("Transaction_ID")["Product_SKU"].transform("nunique")
+    sales["Order_Revenue"] = sales.groupby("Transaction_ID")["Line_Revenue"].transform("sum")
+    sales["Order_Revenue"] = (sales["Order_Revenue"] + sales["Shipping_Cost"]).round(2)
     sales["Month"] = sales["Transaction_Date"].dt.month
     sales["Month_Name"] = sales["Transaction_Date"].dt.strftime("%b")
     sales["Quarter"] = sales["Transaction_Date"].dt.quarter
     sales["Weekday"] = sales["Transaction_Date"].dt.day_name()
-    sales["Order_Line_Count"] = sales.groupby("Transaction_ID")["Product_SKU"].transform("nunique")
-    sales["Line_Revenue"] = sales["Line_Revenue"].round(2)
-    sales["Order_Revenue"] = sales["Order_Revenue"].round(2)
-    sales["Revenue"] = sales["Revenue"].round(2)
 
     # ---------- 2. Dimensions ----------
     cust = pd.read_excel(RAW / "CustomersData.xlsx")
