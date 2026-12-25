@@ -1,172 +1,219 @@
-# 📊 EDA and ML Projects
+<div align="center">
 
-[![CI - Analytics Pipeline](https://github.com/jadhav-prathamesh/EDA-and-ML-Projects/actions/workflows/ci.yml/badge.svg)](https://github.com/jadhav-prathamesh/EDA-and-ML-Projects/actions)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](requirements.txt)
-[![Live Dashboard](https://img.shields.io/badge/dashboard-live-0e7c7b)](https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/)
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:062c30,50:0e7c7b,100:14b8a6&height=175&section=header&text=EDA%20%26%20ML%20Projects&fontSize=38&fontColor=ffffff&fontAlignY=38&desc=Reproducible%20E-Commerce%20Analytics%20Pipeline%20%C2%B7%20SQLite%20Warehouse%20%C2%B7%20RFM%20%26%20Cohort%20Analysis&descSize=14&descColor=ccfbf1&descAlignY=63" width="100%" alt="EDA and ML Projects Banner"/>
 
-A collection of **case-study driven** Exploratory Data Analysis (EDA) and Machine Learning projects. The first project is a complete, hands-on **EDA masterclass** taught on a real e-commerce dataset (a full year of online store transactions).
+<br/>
+
+[![Live Dashboard](https://img.shields.io/badge/Live%20Dashboard-GitHub%20Pages-0e7c7b?style=for-the-badge&logo=githubpages&logoColor=white)](https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/)
+[![CI](https://github.com/jadhav-prathamesh/EDA-and-ML-Projects/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/jadhav-prathamesh/EDA-and-ML-Projects/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-10%20passing-14b8a6?style=for-the-badge&logo=pytest&logoColor=white)](tests/test_pipeline.py)
+[![Explore the diagram](https://img.shields.io/badge/Explore%20the%20diagram-GitDiagram-6d28d9?style=for-the-badge&logo=mermaid&logoColor=white)](https://gitdiagram.com/jadhav-prathamesh/EDA-and-ML-Projects)
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](requirements.txt)
+[![License: MIT](https://img.shields.io/badge/License-MIT-f59e0b?style=for-the-badge)](LICENSE)
+
+<br/>
+
+**A reproducible e-commerce analytics pipeline that cleans raw order, customer, coupon, and marketing data into a SQLite warehouse, runs 8 SQL business queries, segments customers with RFM & cohort retention, and ships a standalone interactive Plotly dashboard.**
+
+[🌐 **Live Dashboard**](https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/) &nbsp;·&nbsp;
+[📐 **Architecture**](#-architecture) &nbsp;·&nbsp;
+[📊 **Verified Insights**](#-verified-business-insights) &nbsp;·&nbsp;
+[⚙️ **Quick Start**](#-quick-start) &nbsp;·&nbsp;
+[📓 **EDA Notebook**](#-eda-masterclass-notebook)
+
+</div>
 
 ---
 
-## 📁 Project 0: End-to-End Sales & Customer Analytics Pipeline `(NEW)`
+## 🎯 The Problem
 
-> A complete, reproducible analytics pipeline: **Python cleaning → SQL warehouse → RFM segmentation → interactive HTML dashboard**. This is the skeleton you re-run against any dataset (add new tabs/queries easily).
+E-commerce transaction datasets span multiple formats (CSV + Excel) at different grains (line-item orders, daily ad spend, monthly category coupons, customer demographics). Naive joins cause **double-counted shipping charges** and broken KPIs, while one-off notebooks are hard to reproduce or share with non-technical stakeholders.
 
-### 📂 Pipeline
+This repository solves that with a **single-command pipeline** (`make all`) backed by **contract tests** verifying zero null keys and exact order-level shipping allocation (`SUM(Revenue)` per order == `Order_Revenue`), outputting both clean CSVs and a self-contained HTML dashboard hosted on GitHub Pages.
+
+---
+
+## 📌 At a Glance *(2019 E-Commerce Dataset)*
+
+| 💰 Total Revenue | 🛒 Total Orders | 👥 Customers | 🧾 Avg Order Value | 📦 Units Sold |
+| :---: | :---: | :---: | :---: | :---: |
+| **`$4,891,316.76`** | **`25,061`** | **`1,468`** | **`$195.18`** | **`238,033`** |
+
+> All numbers above come directly from [`output/sql_results/kpi_snapshot.csv`](output/sql_results/kpi_snapshot.csv) after running the pipeline.
+
+---
+
+## 📐 Architecture
+
+### Pipeline Flowchart
+
+```mermaid
+flowchart LR
+    classDef source fill:#334155,stroke:#94a3b8,color:#ffffff,stroke-width:1.5px
+    classDef script fill:#0f766e,stroke:#5eead4,color:#ffffff,stroke-width:1.5px
+    classDef store fill:#1d4ed8,stroke:#93c5fd,color:#ffffff,stroke-width:2px
+    classDef output fill:#6d28d9,stroke:#c4b5fd,color:#ffffff,stroke-width:1.5px
+    classDef test fill:#047857,stroke:#6ee7b7,color:#ffffff,stroke-width:1.5px
+
+    Data["data/<br/>5 raw CSV/XLSX files"]:::source
+    S1["01_prepare.py<br/>Clean & allocate shipping"]:::script
+    DB[("output/analytics.db<br/>SQLite star schema")]:::store
+    S2["02_sql_analysis.py<br/>8 SQL business queries"]:::script
+    S3["03_rfm.py<br/>RFM 7-segment scoring"]:::script
+    S5["05_cohort.py<br/>Cohort retention matrix"]:::script
+    CSVs[("output/sql_results/<br/>13 committed CSVs")]:::store
+    S4["04_dashboard.py<br/>Plotly 6-tab builder"]:::script
+    HTML["dashboard.html<br/>GitHub Pages live site"]:::output
+    Tests["tests/test_pipeline.py<br/>10 contract tests"]:::test
+
+    Data --> S1 --> DB
+    DB --> S2 --> CSVs
+    DB --> S3 --> CSVs
+    DB --> S5 --> CSVs
+    CSVs --> S4 --> HTML
+    DB -.-> Tests
+    CSVs -.-> Tests
+    HTML -.-> Tests
+```
+
+### Revenue Allocation Invariant
+
+Shipping is charged **once per order**, while `fact_orders` is stored at line-item grain. `scripts/01_prepare.py` allocates each order's shipping proportionally across its lines so:
 
 ```
-data/
-├── Online_Sales.csv          # RAW source: transaction-level order lines (~53k)
-├── CustomersData.xlsx        # RAW source: customer demographics
-├── Discount_Coupon.csv       # RAW source: monthly category coupons
-├── Marketing_Spend.csv       # RAW source: daily ad spend
-└── Tax_amount.xlsx           # RAW source: GST rates
-
-notebooks/
-└── EDA_Masterclass_Ecommerce.ipynb   # 12-part EDA deep dive (pre-executed)
-
-scripts/
-├── 01_prepare.py          # clean raw data → SQLite warehouse + cleaned CSVs
-├── 02_sql_analysis.py     # 8 business questions with SQL (window fns, CTEs, JOINs)
-├── 03_rfm.py              # Recency-Frequency-Monetary segmentation → 7 segments
-├── 05_cohort.py           # customer cohort retention matrix
-└── 04_dashboard.py        # Plotly interactive dashboard (6 tabs) → single HTML
-
-output/
-├── analytics.db           # SQLite warehouse (regenerated by scripts/, not committed)
-├── clean/                 # cleaned tables for Excel / Power BI (regenerated, not committed)
-├── sql_results/           # every SQL query result + RFM/cohort outputs as CSV (committed)
-└── dashboard/dashboard.html   # <-- OPEN THIS  (works offline, standalone)
-
-tests/
-└── test_pipeline.py       # contract tests (data-quality + revenue sanity + artifacts)
+SUM(Revenue) per TransactionID  ==  Order_Revenue   (max diff < 0.01, enforced by pytest)
 ```
 
-🤖 CI: `.github/workflows/ci.yml` runs the whole pipeline + tests on every push and PR.
+---
 
-## 🔒 Revenue model (important detail)
+## 📊 Verified Business Insights
 
-Shipping is charged **once per order**, but the fact table is line-level. To avoid
-double-counting, per-line `Revenue` carries a *fair share* of the per-order shipping
-charge. Invariant: `SUM(Revenue)` per order == `Order_Revenue`, verified by
-`tests/test_pipeline.py`.
+All metrics below were recalculated by running the pipeline against `data/` and verified in `output/sql_results/`:
 
-## 🎯 Top business insights surfaced
+| # | Insight | Source CSV |
+| :-: | :--- | :--- |
+| 1 | **Strong Q4 seasonality:** December (`$544,500`) and November (`$526,669`) are **~1.68×** the May trough (`$323,998`) and **~1.28×** January (`$425,764`). | `q1_monthly_trend.csv` |
+| 2 | **Pareto concentration:** Top 20% (`294` of `1,468` customers) generate **`60.83%`** of total revenue. | `q4_pareto_customers.csv` |
+| 3 | **Category mix:** **Nest-USA** drives **`53.8%`** of revenue (`$2.63M`, AOV `$226.43`); **Apparel** drives volume (`8,129` orders, AOV `$79.24`). | `q2_category_performance.csv` |
+| 4 | **Cohort retention:** Average **M+1 retention is `9.7%`**, rising to **`12.5%` at M+6** due to returning Q4/seasonal buyers. | `cohort_retention.csv` |
+| 5 | **RFM revenue split:** **Champions** (`9.3%` of customers) produce **`30.7%`** of revenue; **At-Risk / Low-Value** (`31.1%`) produce **`6.6%`**. | `rfm_segments.csv` |
 
-| # | Insight | Source |
-|---|---------|--------|
-| 1 | **Revenue is highly seasonal**: Dec ($545k) and Nov ($527k) are ~2.4x the Q2 trough; worth planning stock + ad spend ahead of Q4. | `q1_monthly_trend` |
-| 2 | **Revenue is concentrated**: top 20% of customers produce ~61% of revenue (Pareto) — focus retention on high-value buyers. | `q4_pareto_customers` |
-| 3 | Nest-USA dominates revenue; Apparel drives order volume but low AOV — different marketing strategies per category. | `q2_category_performance` |
-| 4 | **Mon & Tue are the lowest-revenue days (~40% below mid-week)** — reallocate weekly ad budget to high-revenue days. | `q6_weekday_pattern` |
-| 5 | Coupon redemption is ~33% across categories; only ~51% of coupons are even clicked — bundling & expiry tactics are under-used. | `q5_coupon_effectiveness` |
-| 6 | RFM: **Champions = 9% of customers but 30% of revenue**; At-Risk = 31% of customers but only 7% of revenue — a retention play for the latter. | `03_rfm` |
+### RFM Segment Summary
 
-## 🚀 How to run
+| Segment | Customers | Share of Customers | Total Revenue | Share of Revenue | Avg Recency *(days)* |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **Loyal Customers** | `307` | `20.9%` | `$1,537,758.69` | `31.4%` | `68.0` |
+| **Champions** | `137` | `9.3%` | `$1,499,488.62` | `30.7%` | `26.4` |
+| **Cant Lose Them** | `246` | `16.8%` | `$1,173,812.42` | `24.0%` | `228.4` |
+| **At-Risk / Low-Value** | `457` | `31.1%` | `$322,258.68` | `6.6%` | `229.7` |
+| **New Customers** | `256` | `17.4%` | `$197,999.22` | `4.0%` | `64.9` |
+| **Potential Loyalists** | `34` | `2.3%` | `$83,664.99` | `1.7%` | `59.2` |
+| **Hibernating High-Value** | `31` | `2.1%` | `$76,334.28` | `1.6%` | `243.2` |
+
+---
+
+## 🛠️ Tech Stack
+
+<div align="center">
+
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-150458?style=for-the-badge&logo=pandas&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
+![Plotly](https://img.shields.io/badge/Plotly-3F4F75?style=for-the-badge&logo=plotly&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)
+![pytest](https://img.shields.io/badge/pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
+![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-222222?style=for-the-badge&logo=githubpages&logoColor=white)
+
+</div>
+
+---
+
+## ⚙️ Quick Start
 
 ```bash
-pip install -r requirements.txt  # or install individually
+git clone https://github.com/jadhav-prathamesh/EDA-and-ML-Projects.git
+cd EDA-and-ML-Projects
 
-# 1) EDA notebook: launch from notebooks/ so data paths resolve
-cd notebooks && jupyter notebook EDA_Masterclass_Ecommerce.ipynb
+python -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 
-# 2) Analytics pipeline - one command:
-make all            # or run each step manually:
-python scripts/01_prepare.py      # build warehouse
-python scripts/02_sql_analysis.py # run SQL analysis
-python scripts/03_rfm.py          # customer segmentation
-python scripts/05_cohort.py       # cohort retention matrix
-python scripts/04_dashboard.py    # generate dashboard.html
-
-# 3) Run contract tests:
+# Run the entire pipeline + contract tests (or: make all)
+python scripts/01_prepare.py
+python scripts/02_sql_analysis.py
+python scripts/03_rfm.py
+python scripts/05_cohort.py
+python scripts/04_dashboard.py
 python -m pytest tests/ -v
 ```
 
-> Requires: Python 3.9+, pandas only python libs. Dashboard file and SQL results
-> are already generated in this repo — start by opening `output/dashboard/dashboard.html`.
+Open `output/dashboard/dashboard.html` in any browser — it is fully standalone (4.4 MB, embedded Plotly).
 
-## 🌐 Live demo
-
-The dashboard is hosted on GitHub Pages - open it in any browser (no install needed):
-
-**[https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/](https://jadhav-prathamesh.github.io/EDA-and-ML-Projects/)**
-
-The `gh-pages` branch serves `index.html` at the repo root; regenerate with
-`python scripts/04_dashboard.py` and re-push `gh-pages` to refresh it.
-
----
-
-## 📁 Project 1: EDA Masterclass — E-Commerce Case Study
-
-> **File:** `EDA_Masterclass_Ecommerce.ipynb`
-
-A comprehensive, fully-executed Jupyter notebook that teaches every core EDA concept **on real data** — with rich markdown explanations, visualizations, business insights, interview questions, and pro tips.
-
-### 🎯 What the notebook covers
-
-| Part | Topic |
-|---|---|
-| 1–2 | Setup, loading 5 datasets (CSV + Excel) |
-| 3 | Data structure: `info()`, `describe()`, dtypes, date parsing, the *grain* concept |
-| 4 | Data quality: missing values (MCAR/MAR/MNAR), duplicates, type corrections |
-| 5 | Univariate analysis: skewness, kurtosis, histograms, boxplots, log-transforms |
-| 6–7 | Bivariate analysis: revenue engineering, correlation heatmaps, hypothesis tests (Mann-Whitney U), crosstabs |
-| 8 | Multivariate analysis: pairplots, faceting, category × month heatmap |
-| 9 | Time-series EDA: monthly trends, seasonal decomposition, marketing spend vs revenue |
-| 10 | Customer analysis: RFM-lite, tenure buckets, gender/location spend |
-| 11 | **30 most-asked EDA interview questions** with model answers |
-| 12 | **Tips & tricks**: 15-minute first-touch routine, golden rules, code shortcuts |
-
-### 📊 Datasets used (E-Commerce — 2019)
-
-| File | Description | Rows | Location |
-|---|---|---|---|
-| `Online_Sales.csv` | Transaction-level order data (10 features) | ~53k | `data/` |
-| `CustomersData.xlsx` | Customer demographics (gender, location, tenure) | ~1.5k | `data/` |
-| `Discount_Coupon.csv` | Monthly category-wise discount coupons | 204 | `data/` |
-| `Marketing_Spend.csv` | Daily offline + online marketing spend | 365 | `data/` |
-| `Tax_amount.xlsx` | GST % per product category | 20 | `data/` |
-
-### 🔍 Key insights found (summary)
-
-- **December revenue ≈ 2.6× January** — strong holiday seasonality
-- **Nest-USA** leads revenue (high AOV); **Apparel** leads volume (low AOV)
-- Online marketing spend correlates with revenue more than offline spend (with seasonal confounding)
-- Longer customer tenure → higher spending
-- Coupon usage rates vary significantly by product category
-
-### 🚀 How to run
+### Running the EDA Notebook
 
 ```bash
-# Install dependencies
-pip install pandas numpy matplotlib seaborn scipy statsmodels scikit-learn openpyxl
-
-# Launch the notebook (from the notebooks/ folder so ../data/ resolves)
 cd notebooks && jupyter notebook EDA_Masterclass_Ecommerce.ipynb
 ```
 
-> 💡 The notebook is pre-executed, so all outputs and charts are already visible — study first, re-run to experiment.
+---
+
+## 🔧 Configuration
+
+No API keys, database servers, or `.env` files are required.
+
+| Setting | Default | Purpose |
+| :--- | :--- | :--- |
+| `PYTHON` *(Makefile)* | `python3` | Override Python binary (e.g. `make all PYTHON=python`) |
+| `output/analytics.db` | Regenerated | Local SQLite warehouse (gitignored; rebuilt by `01_prepare.py`) |
+| `gh-pages` branch | Auto-served | Hosts `output/dashboard/dashboard.html` as GitHub Pages `index.html` |
 
 ---
 
-## 📈 Roadmap (next projects)
+## 📂 Project Structure
 
-- Sales forecasting (time-series modeling — seasonal ARIMA / Prophet)
-- Coupon effectiveness / A/B testing analysis
-- Marketing spend ROI attribution model
+```text
+.
+├── .github/workflows/ci.yml            # Runs full pipeline + pytest on push/PR
+├── data/                               # 5 raw e-commerce source files + case-study docs
+├── notebooks/
+│   └── EDA_Masterclass_Ecommerce.ipynb # 12-part pre-executed EDA notebook
+├── scripts/
+│   ├── 01_prepare.py                   # Clean raw data & build SQLite star schema
+│   ├── 02_sql_analysis.py              # 8 SQL business queries (CTEs, windows, JOINs)
+│   ├── 03_rfm.py                       # Recency-Frequency-Monetary segmentation
+│   ├── 05_cohort.py                    # Monthly cohort retention matrix
+│   └── 04_dashboard.py                 # Build standalone 6-tab Plotly HTML dashboard
+├── output/
+│   ├── dashboard/dashboard.html        # Standalone interactive dashboard (GitHub Pages)
+│   └── sql_results/                    # 13 committed CSV outputs
+├── tests/
+│   └── test_pipeline.py                # 10 contract & reconciliation tests
+├── Makefile                            # One-command pipeline + test runner
+├── requirements.txt
+└── LICENSE                             # MIT License (code & analysis)
+```
 
 ---
 
-## 🧰 Tech Stack
+## 📓 EDA Masterclass Notebook
 
-Python · Pandas · NumPy · Matplotlib · Seaborn · SciPy · Statsmodels · scikit-learn · Plotly · SQLite · Jupyter
+`notebooks/EDA_Masterclass_Ecommerce.ipynb` walks through 12 parts on the same 2019 e-commerce dataset: data loading, grain & dtypes, missing-value auditing, univariate/bivariate/multivariate EDA, hypothesis testing (Mann-Whitney U), time-series decomposition, RFM-lite analysis, 30 EDA interview Q&As, and practical routines.
 
-## 📄 License
+> **Note:** Earlier prose in this README cited `~2.4×` (Dec vs. Q2) and `~2.6×` (Dec vs. Jan) prior to the per-order shipping-allocation fix. Current pipeline numbers (`1.68×` Dec vs. May trough, `1.28×` Dec vs. Jan) supersede those earlier figures.
 
-Code and analysis: [MIT](LICENSE). Included e-commerce datasets are for
-educational case-study use only.
+## ⚠️ Limitations & Data Note
+
+- **Single-year dataset (2019):** Only 12 months of transactions are present, so multi-year seasonality and YoY retention cannot be separated from calendar effects.
+- **Unpinned lower bounds in `requirements.txt`:** Ranges like `pandas>=2.0` work on Python 3.12/3.13 today; pin exact versions if strict long-term reproducibility is needed.
+- **Dataset license:** Code and analysis are under the [MIT License](LICENSE). The included e-commerce case-study datasets are for educational use only and are not covered by the MIT license.
 
 ---
 
-**Author:** [Prathamesh Jadhav](https://github.com/jadhav-prathamesh)
+<div align="center">
+
+Built by [Prathamesh Jadhav](https://github.com/jadhav-prathamesh) · [LinkedIn](https://www.linkedin.com/in/prathmesh--jadhav)
+
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:14b8a6,50:0e7c7b,100:062c30&height=85&section=footer" width="100%" alt="Footer Wave"/>
+
+</div>
