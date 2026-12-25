@@ -77,3 +77,18 @@ def test_kpi_snapshot_produced():
     df = pd.read_csv(OUT / "sql_results" / "kpi_snapshot.csv")
     assert not df.empty
     assert df.iloc[0]["Total_Revenue"] > 0
+
+
+def test_rfm_reconciles_with_kpi_snapshot():
+    kpi = pd.read_csv(OUT / "sql_results" / "kpi_snapshot.csv").iloc[0]
+    rfm_cust = pd.read_csv(OUT / "sql_results" / "rfm_customers.csv")
+    rfm_seg = pd.read_csv(OUT / "sql_results" / "rfm_segments.csv")
+    assert len(rfm_cust) == int(kpi["Total_Customers"])
+    assert abs(rfm_seg["Total_Revenue"].sum() - kpi["Total_Revenue"]) < 1.0
+
+
+def test_monthly_trend_covers_full_year():
+    trend = pd.read_csv(OUT / "sql_results" / "q1_monthly_trend.csv")
+    kpi = pd.read_csv(OUT / "sql_results" / "kpi_snapshot.csv").iloc[0]
+    assert len(trend) == 12
+    assert abs(trend["Revenue"].sum() - kpi["Total_Revenue"]) < 1.0
