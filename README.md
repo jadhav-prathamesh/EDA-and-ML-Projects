@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:062c30,50:0e7c7b,100:14b8a6&height=175&section=header&text=EDA%20%26%20ML%20Projects&fontSize=38&fontColor=ffffff&fontAlignY=38&desc=Reproducible%20E-Commerce%20Analytics%20Pipeline%20%C2%B7%20SQLite%20Warehouse%20%C2%B7%20RFM%20%26%20Cohort%20Analysis&descSize=14&descColor=ccfbf1&descAlignY=63" width="100%" alt="EDA and ML Projects Banner"/>
+<img src="assets/banner.svg" width="100%" alt="EDA & ML Projects Banner"/>
+
+<br/>
+
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=22&pause=1000&color=14B8A6&center=true&vCenter=true&width=680&height=44&lines=Raw%20E-Commerce%20Data%20-%3E%20SQLite%20Star%20Schema;%244.89M%20Revenue%20%C2%B7%2025%2C061%20Orders%20%C2%B7%201%2C468%20Customers;10%20Contract%20Tests%20%C2%B7%20Live%20Plotly%20Dashboard" alt="EDA & ML Projects Typing Animation"/>
 
 <br/>
 
@@ -214,6 +218,6 @@ No API keys, database servers, or `.env` files are required.
 
 Built by [Prathamesh Jadhav](https://github.com/jadhav-prathamesh) · [LinkedIn](https://www.linkedin.com/in/prathmesh--jadhav)
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:14b8a6,50:0e7c7b,100:062c30&height=85&section=footer" width="100%" alt="Footer Wave"/>
+<sub><em>Order-level shipping invariants verified · live on GitHub Pages.</em></sub>
 
 </div>
